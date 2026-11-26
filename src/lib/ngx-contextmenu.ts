@@ -1,5 +1,4 @@
-import { OverlayModule, FullscreenOverlayContainer, OverlayContainer, } from '@angular/cdk/overlay';
-import { CommonModule } from '@angular/common';
+import { OverlayModule, FullscreenOverlayContainer, OverlayContainer } from '@angular/cdk/overlay';
 import { ModuleWithProviders, NgModule } from '@angular/core';
 
 import { ContextMenuAttachDirective } from './contextMenu.attach.directive';
@@ -11,23 +10,17 @@ import { CONTEXT_MENU_OPTIONS } from './contextMenu.tokens';
 import { ContextMenuContentComponent } from './contextMenuContent.component';
 
 @NgModule({
-  declarations: [
-    ContextMenuAttachDirective,
-    ContextMenuComponent,
-    ContextMenuContentComponent,
-    ContextMenuItemDirective,
-  ],
-  entryComponents: [
-    ContextMenuContentComponent,
-  ],
   exports: [
     ContextMenuAttachDirective,
     ContextMenuComponent,
     ContextMenuItemDirective,
   ],
   imports: [
-    CommonModule,
     OverlayModule,
+    ContextMenuAttachDirective,
+    ContextMenuComponent,
+    ContextMenuContentComponent,
+    ContextMenuItemDirective,
   ],
 })
 export class ContextMenuModule {

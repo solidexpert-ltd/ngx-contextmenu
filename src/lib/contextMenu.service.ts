@@ -1,9 +1,9 @@
-import { Overlay, OverlayRef, ScrollStrategyOptions } from '@angular/cdk/overlay';
+import { ConnectedPosition, Overlay, OverlayRef, ScrollStrategyOptions } from '@angular/cdk/overlay';
 import { ComponentPortal } from '@angular/cdk/portal';
-import { ComponentRef, Injectable, ElementRef } from '@angular/core';
+import { ComponentRef, ElementRef, Injectable } from '@angular/core';
 import { Subject, Subscription } from 'rxjs';
 
-import { ContextMenuComponent } from './contextMenu.component';
+import type { ContextMenuComponent } from './contextMenu.component';
 import { ContextMenuItemDirective } from './contextMenu.item.directive';
 import { ContextMenuContentComponent } from './contextMenuContent.component';
 
@@ -39,6 +39,22 @@ export interface ExecuteContextMenuEvent {
 }
 export type CloseContextMenuEvent = ExecuteContextMenuEvent | CancelContextMenuEvent;
 
+const ROOT_POSITIONS: ConnectedPosition[] = [
+  { originX: 'start', originY: 'bottom', overlayX: 'start', overlayY: 'top' },
+  { originX: 'start', originY: 'top', overlayX: 'start', overlayY: 'bottom' },
+  { originX: 'end', originY: 'top', overlayX: 'start', overlayY: 'top' },
+  { originX: 'start', originY: 'top', overlayX: 'end', overlayY: 'top' },
+  { originX: 'end', originY: 'center', overlayX: 'start', overlayY: 'center' },
+  { originX: 'start', originY: 'center', overlayX: 'end', overlayY: 'center' },
+];
+
+const SUBMENU_POSITIONS: ConnectedPosition[] = [
+  { originX: 'end', originY: 'top', overlayX: 'start', overlayY: 'top' },
+  { originX: 'start', originY: 'top', overlayX: 'end', overlayY: 'top' },
+  { originX: 'end', originY: 'bottom', overlayX: 'start', overlayY: 'bottom' },
+  { originX: 'start', originY: 'bottom', overlayX: 'end', overlayY: 'bottom' },
+];
+
 @Injectable()
 export class ContextMenuService {
   public isDestroyingLeafMenu = false;
@@ -47,17 +63,9 @@ export class ContextMenuService {
   public triggerClose: Subject<ContextMenuContentComponent> = new Subject();
   public close: Subject<CloseContextMenuEvent> = new Subject();
 
-  private contextMenuContent: ComponentRef<ContextMenuContentComponent>;
   private overlays: OverlayRef[] = [];
-  private fakeElement: any = {
-    getBoundingClientRect: (): ClientRect => ({
-      bottom: 0,
-      height: 0,
-      left: 0,
-      right: 0,
-      top: 0,
-      width: 0,
-    })
+  private fakeElement: { getBoundingClientRect: () => DOMRect } = {
+    getBoundingClientRect: (): DOMRect => new DOMRect(0, 0, 0, 0),
   };
 
   constructor(
@@ -70,35 +78,12 @@ export class ContextMenuService {
 
     if (!parentContextMenu) {
       const mouseEvent = event as MouseEvent;
-      this.fakeElement.getBoundingClientRect = (): ClientRect => ({
-        bottom: mouseEvent.clientY,
-        height: 0,
-        left: mouseEvent.clientX,
-        right: mouseEvent.clientX,
-        top: mouseEvent.clientY,
-        width: 0,
-      });
+      this.fakeElement.getBoundingClientRect = (): DOMRect =>
+        new DOMRect(mouseEvent.clientX, mouseEvent.clientY, 0, 0);
       this.closeAllContextMenus({ eventType: 'cancel', event });
-      const positionStrategy = this.overlay.position().connectedTo(
-        new ElementRef(anchorElement || this.fakeElement),
-        { originX: 'start', originY: 'bottom' },
-        { overlayX: 'start', overlayY: 'top' })
-        .withFallbackPosition(
-        { originX: 'start', originY: 'top' },
-        { overlayX: 'start', overlayY: 'bottom' })
-        .withFallbackPosition(
-        { originX: 'end', originY: 'top' },
-        { overlayX: 'start', overlayY: 'top' })
-        .withFallbackPosition(
-        { originX: 'start', originY: 'top' },
-        { overlayX: 'end', overlayY: 'top' })
-        .withFallbackPosition(
-        { originX: 'end', originY: 'center' },
-        { overlayX: 'start', overlayY: 'center' })
-        .withFallbackPosition(
-        { originX: 'start', originY: 'center' },
-        { overlayX: 'end', overlayY: 'center' })
-        ;
+      const positionStrategy = this.overlay.position()
+        .flexibleConnectedTo(new ElementRef(anchorElement || this.fakeElement))
+        .withPositions(ROOT_POSITIONS);
       this.overlays = [this.overlay.create({
         positionStrategy,
         panelClass: 'ngx-contextmenu',
@@ -106,20 +91,9 @@ export class ContextMenuService {
       })];
       this.attachContextMenu(this.overlays[0], context);
     } else {
-      const positionStrategy = this.overlay.position().connectedTo(
-        new ElementRef(event ? event.target : anchorElement),
-        { originX: 'end', originY: 'top' },
-        { overlayX: 'start', overlayY: 'top' })
-        .withFallbackPosition(
-        { originX: 'start', originY: 'top' },
-        { overlayX: 'end', overlayY: 'top' })
-        .withFallbackPosition(
-        { originX: 'end', originY: 'bottom' },
-        { overlayX: 'start', overlayY: 'bottom' })
-        .withFallbackPosition(
-        { originX: 'start', originY: 'bottom' },
-        { overlayX: 'end', overlayY: 'bottom' })
-        ;
+      const positionStrategy = this.overlay.position()
+        .flexibleConnectedTo(new ElementRef(event ? event.target : anchorElement))
+        .withPositions(SUBMENU_POSITIONS);
       const newOverlay = this.overlay.create({
         positionStrategy,
         panelClass: 'ngx-contextmenu',
@@ -151,7 +125,7 @@ export class ContextMenuService {
     subscriptions.add(contextMenuContent.instance.closeLeafMenu.asObservable()
       .subscribe(closeLeafMenuEvent => this.destroyLeafMenu(closeLeafMenuEvent)));
     subscriptions.add(contextMenuContent.instance.openSubMenu.asObservable()
-      .subscribe((subMenuEvent: IContextMenuContext) => {
+      .subscribe((subMenuEvent: IContextMenuClickEvent) => {
         this.destroySubMenus(contextMenuContent.instance);
         if (!subMenuEvent.contextMenu) {
           contextMenuContent.instance.isLeaf = true;
@@ -170,7 +144,7 @@ export class ContextMenuService {
   public closeAllContextMenus(closeEvent: CloseContextMenuEvent): void {
     if (this.overlays) {
       this.close.next(closeEvent);
-      this.overlays.forEach((overlay, index) => {
+      this.overlays.forEach((overlay) => {
         overlay.detach();
         overlay.dispose();
       });
@@ -178,8 +152,8 @@ export class ContextMenuService {
     this.overlays = [];
   }
 
-  public getLastAttachedOverlay(): OverlayRefWithContextMenu {
-    let overlay: OverlayRef = this.overlays[this.overlays.length - 1];
+  public getLastAttachedOverlay(): OverlayRefWithContextMenu | undefined {
+    let overlay: OverlayRef | undefined = this.overlays[this.overlays.length - 1];
     while (this.overlays.length > 1 && overlay && !overlay.hasAttached()) {
       overlay.detach();
       overlay.dispose();
@@ -208,7 +182,7 @@ export class ContextMenuService {
       }
 
       const newLeaf = this.getLastAttachedOverlay();
-      if (newLeaf) {
+      if (newLeaf && newLeaf.contextMenu) {
         newLeaf.contextMenu.isLeaf = true;
       }
 

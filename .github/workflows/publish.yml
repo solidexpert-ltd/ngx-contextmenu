@@ -1,0 +1,67 @@
+name: Publish to NPM
+
+on:
+  push:
+    branches:
+      - master
+
+permissions:
+  contents: read
+  id-token: write
+
+jobs:
+  build-and-publish:
+    runs-on: ubuntu-latest
+    environment: production
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          registry-url: https://registry.npmjs.org
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Set publish version
+        env:
+          GITHUB_RUN_NUMBER: ${{ github.run_number }}
+        run: |
+          node <<'NODE'
+          const fs = require('fs');
+          const pkgPath = 'package.json';
+          const pkg = JSON.parse(fs.readFileSync(pkgPath, 'utf8'));
+          const angularVersionSource =
+            (pkg.devDependencies && pkg.devDependencies['@angular/core']) ||
+            (pkg.dependencies && pkg.dependencies['@angular/core']) ||
+            (pkg.peerDependencies && pkg.peerDependencies['@angular/core']);
+          if (!angularVersionSource) {
+            throw new Error('Unable to determine Angular version from dependencies.');
+          }
+          const cleaned = String(angularVersionSource).replace(/^[^0-9]*/, '');
+          const [angularMajor = '0'] = cleaned.split('.');
+          const buildNumber = process.env.GITHUB_RUN_NUMBER;
+          if (!buildNumber) {
+            throw new Error('GITHUB_RUN_NUMBER is not defined.');
+          }
+          const nextVersion = `${angularMajor}.0.${buildNumber}`;
+          pkg.version = nextVersion;
+          fs.writeFileSync(pkgPath, JSON.stringify(pkg, null, 2) + '\n');
+          console.log(`Updated package version to ${nextVersion}`);
+          NODE
+
+      - name: Build
+        run: npm run build
+
+      - name: Publish to NPM
+        working-directory: dist
+        run: |
+          if [ -n "${NPM_CONFIG_USERCONFIG:-}" ] && [ -f "$NPM_CONFIG_USERCONFIG" ]; then
+            sed -i '/_authToken/d' "$NPM_CONFIG_USERCONFIG"
+          fi
+          unset NODE_AUTH_TOKEN
+          npm publish --access public --tag latest

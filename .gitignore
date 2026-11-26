@@ -4,6 +4,7 @@
 /dist
 /tmp
 /out-tsc
+/commit-msg.txt
 
 # dependencies
 /node_modules

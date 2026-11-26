@@ -1,12 +1,6 @@
-There are a few npm scripts provided with [ngx-cli-library-seed](https://github.com/isaacplmann/ngx-cli-library-seed).
+This repository is the [solidexpert-ltd](https://github.com/solidexpert-ltd) fork of [isaacplmann/ngx-contextmenu](https://github.com/isaacplmann/ngx-contextmenu).
 
-- `start`: Run the demo
-- `build`: Build the demo and the library
-- `build:demo`: Build the demo
-- `build:lib`: Build the library
-- `test`: Run all unit tests
-- `e2e`: Run all e2e tests
-- `pub`: Publish the demo and the library
-- `pub:demo`: Build and deploy the demo to github pages
-- `pub:lib`: Build and publish the library to npm
-- `pack:lib`: Build and pack a local `*.tgz` file of the library
+- `npm ci` installs dependencies
+- `npm run build` builds the library with ng-packagr into `dist/`
+
+Publishing to npm runs in GitHub Actions on `master` via trusted publishing. Do not publish from a local checkout.

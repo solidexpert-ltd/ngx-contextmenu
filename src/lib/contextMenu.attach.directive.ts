@@ -1,13 +1,14 @@
+import { Directive, HostListener, Input } from '@angular/core';
 import { ContextMenuComponent } from './contextMenu.component';
 import { ContextMenuService } from './contextMenu.service';
-import { Directive, HostListener, Input } from '@angular/core';
 
 @Directive({
   selector: '[contextMenu]',
+  standalone: true,
 })
 export class ContextMenuAttachDirective {
   @Input() public contextMenuSubject: any;
-  @Input() public contextMenu: ContextMenuComponent;
+  @Input() public contextMenu!: ContextMenuComponent;
 
   constructor(private contextMenuService: ContextMenuService) { }
 

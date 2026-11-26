@@ -1,12 +1,18 @@
-# ngx-contextmenu
+# @solidexpert/ngx-contextmenu
 
-A context menu built with Angular (10) inspired by [ui.bootstrap.contextMenu](https://github.com/Templarian/ui.bootstrap.contextMenu).  Bootstrap classes are included in the markup, but there is no explicit dependency on Bootstrap. [Demo](https://isaacplmann.github.io/ngx-contextmenu/) [Stackblitz example](https://stackblitz.com/edit/ngx-contextmenu-example)
+A context menu built with Angular, originally [isaacplmann/ngx-contextmenu](https://github.com/isaacplmann/ngx-contextmenu).
+
+Maintained by [solidexpert-ltd](https://github.com/solidexpert-ltd).
+
+Inspired by [ui.bootstrap.contextMenu](https://github.com/Templarian/ui.bootstrap.contextMenu). Bootstrap classes are included in the markup, but there is no explicit dependency on Bootstrap. [Original demo](https://isaacplmann.github.io/ngx-contextmenu/) [Stackblitz example](https://stackblitz.com/edit/ngx-contextmenu-example)
 
 ## Installation
 
-- `npm install ngx-contextmenu @angular/cdk`
+- `npm install @solidexpert/ngx-contextmenu @angular/cdk`
 - import ContextMenuModule.forRoot() into your app module
 - Make sure to include `<!doctype html>` at the top of your `index.html`
+
+Peer dependencies: `@angular/core`, `@angular/common`, and `@angular/cdk` at `^22`, plus `rxjs` `^7.8.2`.
 
 ## Usage
 
@@ -174,7 +180,7 @@ If your `<context-menu>` component is in a different component from your list, y
 ```
 
 ```js
-import { ContextMenuService } from 'ngx-contextmenu';
+import { ContextMenuService } from '@solidexpert/ngx-contextmenu';
 
 @Component({
   ...

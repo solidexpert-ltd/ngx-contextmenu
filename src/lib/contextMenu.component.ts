@@ -4,7 +4,6 @@ import {
     ContentChildren,
     ElementRef,
     EventEmitter,
-    HostListener,
     Inject,
     Input,
     OnDestroy,
@@ -14,8 +13,7 @@ import {
     ViewChild,
     ViewEncapsulation,
 } from '@angular/core';
-import { Subscription } from 'rxjs';
-import { first } from 'rxjs/operators';
+import { Subscription, first } from 'rxjs';
 
 import { ContextMenuItemDirective } from './contextMenu.item.directive';
 import { IContextMenuOptions } from './contextMenu.options';
@@ -35,8 +33,9 @@ export interface MouseLocation {
 }
 
 @Component({
-  encapsulation: ViewEncapsulation.None,
   selector: 'context-menu',
+  standalone: true,
+  encapsulation: ViewEncapsulation.None,
   styles: [`
     .cdk-overlay-container {
       position: fixed;
@@ -62,13 +61,13 @@ export class ContextMenuComponent implements OnDestroy {
   @Input() public disabled = false;
   @Output() public close: EventEmitter<CloseContextMenuEvent> = new EventEmitter();
   @Output() public open: EventEmitter<IContextMenuClickEvent> = new EventEmitter();
-  @ContentChildren(ContextMenuItemDirective) public menuItems: QueryList<ContextMenuItemDirective>;
-  @ViewChild('menu', { static: false }) public menuElement: ElementRef;
+  @ContentChildren(ContextMenuItemDirective) public menuItems!: QueryList<ContextMenuItemDirective>;
+  @ViewChild('menu', { static: false }) public menuElement!: ElementRef;
   public visibleMenuItems: ContextMenuItemDirective[] = [];
 
   public links: ILinkConfig[] = [];
   public item: any;
-  public event: MouseEvent | KeyboardEvent;
+  public event: MouseEvent | KeyboardEvent | undefined;
   private subscription: Subscription = new Subscription();
 
   constructor(
@@ -76,11 +75,11 @@ export class ContextMenuComponent implements OnDestroy {
     private changeDetector: ChangeDetectorRef,
     private elementRef: ElementRef,
     @Optional()
-    @Inject(CONTEXT_MENU_OPTIONS) private options: IContextMenuOptions,
+    @Inject(CONTEXT_MENU_OPTIONS) private options: IContextMenuOptions | null,
   ) {
     if (options) {
-      this.autoFocus = options.autoFocus;
-      this.useBootstrap4 = options.useBootstrap4;
+      this.autoFocus = !!options.autoFocus;
+      this.useBootstrap4 = !!options.useBootstrap4;
     }
     this.subscription.add(_contextMenuService.show.subscribe(menuEvent => {
       this.onMenuEvent(menuEvent);
@@ -115,7 +114,7 @@ export class ContextMenuComponent implements OnDestroy {
     this.visibleMenuItems = this.menuItems.filter(menuItem => this.isMenuItemVisible(menuItem));
   }
 
-  public evaluateIfFunction(value: any): any {
+  public evaluateIfFunction(value: boolean | ((item: any) => boolean)): boolean {
     if (value instanceof Function) {
       return value(this.item);
     }

@@ -1,5 +1,6 @@
 import { ActiveDescendantKeyManager } from '@angular/cdk/a11y';
 import { OverlayRef } from '@angular/cdk/overlay';
+import { CommonModule } from '@angular/common';
 import {
   AfterViewInit,
   ChangeDetectorRef,
@@ -32,10 +33,10 @@ export interface ILinkConfig {
   html: (item: any) => string;
 }
 
-const ARROW_LEFT_KEYCODE = 37;
-
 @Component({
   selector: 'context-menu-content',
+  standalone: true,
+  imports: [CommonModule],
   styles: [
     `
       .passive {
@@ -43,11 +44,11 @@ const ARROW_LEFT_KEYCODE = 37;
         padding: 3px 20px;
         clear: both;
         font-weight: normal;
-        line-height: @line-height-base;
+        line-height: 1.428571429;
         white-space: nowrap;
       }
       .hasSubMenu:before {
-        content: '\u25B6';
+        content: '\\25B6';
         float: right;
       }
     `
@@ -75,7 +76,7 @@ const ARROW_LEFT_KEYCODE = 37;
         >
           <a
             *ngIf="!menuItem.divider && !menuItem.passive"
-            href
+            href=""
             [class.dropdown-item]="useBootstrap4"
             [class.active]="menuItem.isActive && isMenuItemEnabled(menuItem)"
             [class.disabled]="useBootstrap4 && !isMenuItemEnabled(menuItem)"
@@ -83,10 +84,10 @@ const ARROW_LEFT_KEYCODE = 37;
             (click)="onMenuItemSelect(menuItem, $event)"
             (mouseenter)="onOpenSubMenu(menuItem, $event)"
           >
-            <ng-template
+            <ng-container
               [ngTemplateOutlet]="menuItem.template"
               [ngTemplateOutletContext]="{ $implicit: item }"
-            ></ng-template>
+            ></ng-container>
           </a>
 
           <span
@@ -97,10 +98,10 @@ const ARROW_LEFT_KEYCODE = 37;
             [class.dropdown-item]="useBootstrap4"
             [class.disabled]="useBootstrap4 && !isMenuItemEnabled(menuItem)"
           >
-            <ng-template
+            <ng-container
               [ngTemplateOutlet]="menuItem.template"
               [ngTemplateOutletContext]="{ $implicit: item }"
-            ></ng-template>
+            ></ng-container>
           </span>
         </li>
       </ul>
@@ -111,13 +112,13 @@ export class ContextMenuContentComponent
   implements OnInit, OnDestroy, AfterViewInit {
   @Input() public menuItems: ContextMenuItemDirective[] = [];
   @Input() public item: any;
-  @Input() public event: MouseEvent | KeyboardEvent;
-  @Input() public parentContextMenu: ContextMenuContentComponent;
-  @Input() public menuClass: string;
-  @Input() public overlay: OverlayRef;
+  @Input() public event: MouseEvent | KeyboardEvent | undefined;
+  @Input() public parentContextMenu!: ContextMenuContentComponent;
+  @Input() public menuClass = '';
+  @Input() public overlay!: OverlayRef;
   @Input() public isLeaf = false;
   @Output() public execute: EventEmitter<{
-    event: MouseEvent | KeyboardEvent;
+    event: MouseEvent | KeyboardEvent | undefined;
     item: any;
     menuItem: ContextMenuItemDirective;
   }> = new EventEmitter();
@@ -130,23 +131,23 @@ export class ContextMenuContentComponent
   @Output() public closeAllMenus: EventEmitter<{
     event: MouseEvent;
   }> = new EventEmitter();
-  @ViewChild('menu', { static: true }) public menuElement: ElementRef;
-  @ViewChildren('li') public menuItemElements: QueryList<ElementRef>;
+  @ViewChild('menu', { static: true }) public menuElement!: ElementRef;
+  @ViewChildren('li') public menuItemElements!: QueryList<ElementRef>;
 
   public autoFocus = false;
   public useBootstrap4 = false;
-  private _keyManager: ActiveDescendantKeyManager<ContextMenuItemDirective>;
+  private _keyManager!: ActiveDescendantKeyManager<ContextMenuItemDirective>;
   private subscription: Subscription = new Subscription();
   constructor(
     private changeDetector: ChangeDetectorRef,
     private elementRef: ElementRef,
     @Optional()
     @Inject(CONTEXT_MENU_OPTIONS)
-    private options: IContextMenuOptions
+    private options: IContextMenuOptions | null
   ) {
     if (options) {
-      this.autoFocus = options.autoFocus;
-      this.useBootstrap4 = options.useBootstrap4;
+      this.autoFocus = !!options.autoFocus;
+      this.useBootstrap4 = !!options.useBootstrap4;
     }
   }
 
@@ -195,33 +196,33 @@ export class ContextMenuContentComponent
     return this.evaluateIfFunction(menuItem && menuItem.visible);
   }
 
-  public evaluateIfFunction(value: any): any {
+  public evaluateIfFunction(value: boolean | ((item: any) => boolean) | undefined): boolean {
     if (value instanceof Function) {
       return value(this.item);
     }
-    return value;
+    return !!value;
   }
 
   public isDisabled(link: ILinkConfig): boolean {
-    return link.enabled && !link.enabled(this.item);
+    return !!link.enabled && !link.enabled(this.item);
   }
 
   @HostListener('window:keydown.ArrowDown', ['$event'])
   @HostListener('window:keydown.ArrowUp', ['$event'])
-  public onKeyEvent(event: KeyboardEvent): void {
+  public onKeyEvent(event: Event): void {
     if (!this.isLeaf) {
       return;
     }
-    this._keyManager.onKeydown(event);
+    this._keyManager.onKeydown(event as KeyboardEvent);
   }
 
   @HostListener('window:keydown.ArrowRight', ['$event'])
-  public keyboardOpenSubMenu(event?: KeyboardEvent): void {
+  public keyboardOpenSubMenu(event?: Event): void {
     if (!this.isLeaf) {
       return;
     }
     this.cancelEvent(event);
-    const menuItem = this.menuItems[this._keyManager.activeItemIndex];
+    const menuItem = this.menuItemAtActiveIndex();
     if (menuItem) {
       this.onOpenSubMenu(menuItem);
     }
@@ -229,27 +230,28 @@ export class ContextMenuContentComponent
 
   @HostListener('window:keydown.Enter', ['$event'])
   @HostListener('window:keydown.Space', ['$event'])
-  public keyboardMenuItemSelect(event?: KeyboardEvent): void {
+  public keyboardMenuItemSelect(event?: Event): void {
     if (!this.isLeaf) {
       return;
     }
     this.cancelEvent(event);
-    const menuItem = this.menuItems[this._keyManager.activeItemIndex];
-    if (menuItem) {
-      this.onMenuItemSelect(menuItem, event);
+    const menuItem = this.menuItemAtActiveIndex();
+    if (menuItem && event) {
+      this.onMenuItemSelect(menuItem, event as KeyboardEvent);
     }
   }
 
   @HostListener('window:keydown.Escape', ['$event'])
   @HostListener('window:keydown.ArrowLeft', ['$event'])
-  public onCloseLeafMenu(event: KeyboardEvent): void {
+  public onCloseLeafMenu(event: Event): void {
     if (!this.isLeaf) {
       return;
     }
-    this.cancelEvent(event);
+    const keyboardEvent = event as KeyboardEvent;
+    this.cancelEvent(keyboardEvent);
     this.closeLeafMenu.emit({
-      exceptRootMenu: event.keyCode === ARROW_LEFT_KEYCODE,
-      event
+      exceptRootMenu: keyboardEvent.key === 'ArrowLeft',
+      event: keyboardEvent
     });
   }
 
@@ -267,7 +269,7 @@ export class ContextMenuContentComponent
     event?: MouseEvent | KeyboardEvent
   ): void {
     const anchorElementRef = this.menuItemElements.toArray()[
-      this._keyManager.activeItemIndex
+      this.activeIndex()
     ];
     const anchorElement = anchorElementRef && anchorElementRef.nativeElement;
     this.openSubMenu.emit({
@@ -291,12 +293,29 @@ export class ContextMenuContentComponent
     }
   }
 
-  private cancelEvent(event): void {
+  private menuItemAtActiveIndex(): ContextMenuItemDirective | undefined {
+    const index = this.activeIndex();
+    if (index < 0) {
+      return undefined;
+    }
+    return this.menuItems[index];
+  }
+
+  private activeIndex(): number {
+    const raw = this._keyManager.activeItemIndex as number | (() => number);
+    const index = typeof raw === 'function' ? raw() : raw;
+    return index == null || index < 0 ? -1 : index;
+  }
+
+  private cancelEvent(event: Event | undefined): void {
     if (!event) {
       return;
     }
 
-    const target: HTMLElement = event.target;
+    const target = event.target as HTMLElement | null;
+    if (!target) {
+      return;
+    }
     if (
       ['INPUT', 'TEXTAREA', 'SELECT'].indexOf(target.tagName) > -1 ||
       target.isContentEditable
