@@ -1,7 +1,7 @@
 {
   "name": "@solidexpert/ngx-contextmenu",
   "version": "22.0.0",
-  "description": "An Angular component to show a context menu on an arbitrary component",
+  "description": "Right-click context menu component for Angular 22 attachable to any element or component.",
   "keywords": [
     "angular",
     "contextmenu",
@@ -20,7 +20,7 @@
   "bugs": {
     "url": "https://github.com/solidexpert-ltd/ngx-contextmenu/issues"
   },
-  "homepage": "https://github.com/solidexpert-ltd/ngx-contextmenu#readme",
+  "homepage": "https://docs.solid.expert/library/ngx-contextmenu",
   "engines": {
     "node": "^22.22.3 || ^24.15.0 || >=26"
   },

@@ -1,5 +1,11 @@
 # @solidexpert/ngx-contextmenu
 
+<!-- solidexpert-ecosystem-start -->
+[![npm version](https://img.shields.io/npm/v/%40solidexpert%2Fngx-contextmenu?color=cb3837&label=npm)](https://www.npmjs.com/package/@solidexpert/ngx-contextmenu) [![Docs](https://img.shields.io/badge/docs-docs.solid.expert-3f78e0)](https://docs.solid.expert/library/ngx-contextmenu) [![Maintained by Solidexpert](https://img.shields.io/badge/maintained%20by-solid.expert-1f2937)](https://solid.expert)
+
+> **Documentation:** [https://docs.solid.expert/library/ngx-contextmenu](https://docs.solid.expert/library/ngx-contextmenu) · **npm:** [`@solidexpert/ngx-contextmenu`](https://www.npmjs.com/package/@solidexpert/ngx-contextmenu) · **GitHub:** [solidexpert-ltd/ngx-contextmenu](https://github.com/solidexpert-ltd/ngx-contextmenu) · **Website:** [solid.expert](https://solid.expert)
+<!-- solidexpert-ecosystem-end -->
+
 A context menu built with Angular, originally [isaacplmann/ngx-contextmenu](https://github.com/isaacplmann/ngx-contextmenu).
 
 Maintained by [solidexpert-ltd](https://github.com/solidexpert-ltd).
